@@ -1,0 +1,43 @@
+# データベースファイル
+*.db
+*.sqlite
+*.sqlite3
+
+# バックアップファイル
+*.backup
+*.bak
+
+# エディタ・IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# ログファイル
+*.log
+error.log
+access.log
+
+# 一時ファイル
+tmp/
+temp/
+cache/
+
+# 環境固有の設定
+.env
+config.local.php
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Linux
+*~

@@ -1,0 +1,1279 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>コマログ - 稼働時間トラッカー</title>
+    <link rel="stylesheet" href="themes.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif;
+            background: linear-gradient(135deg, var(--bg-gradient-from) 0%, var(--bg-gradient-to) 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 30px;
+        }
+
+        .header svg {
+            width: 32px;
+            height: 32px;
+            color: var(--primary);
+            flex-shrink: 0;
+        }
+
+        h1 {
+            font-size: 28px;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .lead-text {
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .timer-display {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            border-radius: 12px;
+            padding: 40px;
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .timer-time {
+            font-size: 48px;
+            font-weight: bold;
+            font-family: 'Courier New', monospace;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            border: none;
+            padding: 16px 40px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-start {
+            background: var(--btn-start);
+            color: white;
+        }
+
+        .btn-start:hover:not(:disabled) {
+            background: var(--btn-start-hover);
+        }
+
+        .btn-stop {
+            background: var(--btn-stop);
+            color: white;
+        }
+
+        .btn-stop:hover:not(:disabled) {
+            background: var(--btn-stop-hover);
+        }
+
+        h2 {
+            font-size: 20px;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+        }
+
+        /* 日別グループ */
+        .date-group {
+            margin-bottom: 20px;
+        }
+
+        .date-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            background: var(--bg-section);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-bottom: 8px;
+        }
+
+        .date-header:hover {
+            background: var(--bg-session-hover);
+        }
+
+        .date-toggle {
+            color: var(--text-secondary);
+            transition: transform 0.2s;
+        }
+
+        .date-toggle.collapsed {
+            transform: rotate(-90deg);
+        }
+
+        .date-label {
+            flex: 1;
+            font-weight: bold;
+            color: var(--text-primary);
+            font-size: 16px;
+        }
+
+        .date-total {
+            color: var(--primary);
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .date-sessions {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-left: 12px;
+        }
+
+        .date-sessions.collapsed {
+            display: none;
+        }
+
+        .sessions-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .session-item {
+            background: var(--bg-session);
+            border-radius: 8px;
+            padding: 12px 16px;
+            transition: background 0.2s;
+        }
+
+        .session-item:hover {
+            background: var(--bg-session-hover);
+        }
+
+        .session-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .session-info {
+            flex: 1;
+        }
+
+        .session-time {
+            font-weight: bold;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .session-duration {
+            color: var(--primary);
+            font-weight: bold;
+        }
+
+        .session-actions {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+        }
+
+        .btn-edit-memo {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 4px;
+            transition: all 0.2s;
+            opacity: 0.6;
+        }
+
+        .btn-edit-memo:hover {
+            background: var(--bg-section);
+            color: var(--primary);
+            opacity: 1;
+        }
+
+        .btn-edit-memo svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .btn-duplicate {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 4px;
+            transition: all 0.2s;
+            opacity: 0.6;
+        }
+
+        .btn-duplicate:hover {
+            background: var(--bg-section);
+            color: var(--accent);
+            opacity: 1;
+        }
+
+        .btn-duplicate svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .session-memo-edit {
+            margin-top: 8px;
+            display: none;
+        }
+
+        .session-memo-edit.active {
+            display: block;
+        }
+
+        .session-duplicate-edit {
+            margin-top: 8px;
+            display: none;
+            border-top: 1px dashed var(--border-color);
+            padding-top: 12px;
+        }
+
+        .session-duplicate-edit.active {
+            display: block;
+        }
+
+        .session-date-input {
+            width: 150px;
+            padding: 6px 10px;
+            border: 2px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .session-date-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .session-edit-row {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 8px;
+            align-items: center;
+        }
+
+        .session-time-inputs {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex: 1;
+        }
+
+        .session-time-input {
+            width: 80px;
+            padding: 6px 10px;
+            border: 2px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .session-time-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .time-separator {
+            color: var(--text-secondary);
+            font-weight: bold;
+        }
+
+        .session-memo-input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 2px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 14px;
+            resize: vertical;
+            min-height: 60px;
+            font-family: inherit;
+        }
+
+        .session-memo-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .session-memo-buttons {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .btn-memo-save,
+        .btn-memo-cancel {
+            padding: 6px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-memo-save {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-memo-save:hover {
+            background: var(--primary-dark);
+        }
+
+        .btn-memo-cancel {
+            background: var(--bg-section);
+            color: var(--text-secondary);
+        }
+
+        .btn-memo-cancel:hover {
+            background: var(--border-color);
+        }
+
+        .session-memo-display {
+            margin-top: 6px;
+            padding: 8px 12px;
+            background: var(--bg-section);
+            border-radius: 6px;
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+            white-space: pre-wrap;
+        }
+
+        .btn-delete {
+            background: none;
+            border: none;
+            color: var(--btn-delete);
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+
+        .btn-delete:hover {
+            background: var(--btn-delete-hover);
+        }
+
+        .btn-delete svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #9ca3af;
+        }
+
+        .footer {
+            text-align: center;
+            color: #6b7280;
+            font-size: 14px;
+        }
+
+        .error-message {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #6b7280;
+        }
+
+        /* 設定関連のスタイル */
+        .settings-icon {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--bg-card);
+            border: none;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            z-index: 1000;
+        }
+
+        .settings-icon:hover {
+            transform: rotate(90deg);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+        }
+
+        .settings-icon svg {
+            width: 24px;
+            height: 24px;
+            color: var(--text-secondary);
+        }
+
+        .settings-panel {
+            position: fixed;
+            top: 0;
+            right: -350px;
+            width: 350px;
+            height: 100vh;
+            background: var(--bg-card);
+            box-shadow: -4px 0 20px rgba(0, 0, 0, 0.1);
+            transition: right 0.3s ease;
+            z-index: 1001;
+            overflow-y: auto;
+            padding: 24px;
+        }
+
+        .settings-panel.open {
+            right: 0;
+        }
+
+        .settings-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            display: none;
+            z-index: 1000;
+        }
+
+        .settings-overlay.show {
+            display: block;
+        }
+
+        .settings-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .settings-header h3 {
+            font-size: 20px;
+            color: var(--text-primary);
+        }
+
+        .settings-close {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 4px;
+            color: var(--text-secondary);
+        }
+
+        .settings-close svg {
+            width: 24px;
+            height: 24px;
+        }
+
+        .settings-section {
+            margin-bottom: 24px;
+        }
+
+        .settings-section h4 {
+            font-size: 14px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+        }
+
+        .theme-options {
+            display: grid;
+            gap: 8px;
+        }
+
+        .theme-option {
+            padding: 12px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .theme-option:hover {
+            border-color: var(--primary);
+            background: var(--bg-section);
+        }
+
+        .theme-option.active {
+            border-color: var(--primary);
+            background: var(--bg-section);
+            font-weight: bold;
+        }
+
+        .theme-color-preview {
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+        }
+
+        .theme-name {
+            flex: 1;
+            color: var(--text-primary);
+        }
+
+        @media (max-width: 640px) {
+            .timer-time {
+                font-size: 32px;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+
+            .settings-panel {
+                width: 100%;
+                right: -100%;
+            }
+
+            .settings-icon {
+                top: 10px;
+                right: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 設定アイコン -->
+    <button class="settings-icon" onclick="toggleSettings()">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+    </button>
+
+    <!-- 設定オーバーレイ -->
+    <div class="settings-overlay" onclick="toggleSettings()"></div>
+
+    <!-- 設定パネル -->
+    <div class="settings-panel" id="settingsPanel">
+        <div class="settings-header">
+            <h3>設定</h3>
+            <button class="settings-close" onclick="toggleSettings()">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <div class="settings-section">
+            <h4>テーマカラー</h4>
+            <div class="theme-options">
+                <div class="theme-option" data-theme="milktea" onclick="changeTheme('milktea')">
+                    <div class="theme-color-preview" style="background: linear-gradient(135deg, #d4a5a5 0%, #c08f8f 100%);"></div>
+                    <span class="theme-name">ミルクティー</span>
+                </div>
+                <div class="theme-option" data-theme="greyge" onclick="changeTheme('greyge')">
+                    <div class="theme-color-preview" style="background: linear-gradient(135deg, #8fa8b8 0%, #7a93a3 100%);"></div>
+                    <span class="theme-name">グレージュ</span>
+                </div>
+                <div class="theme-option" data-theme="natural" onclick="changeTheme('natural')">
+                    <div class="theme-color-preview" style="background: linear-gradient(135deg, #9fb19f 0%, #8a9c8a 100%);"></div>
+                    <span class="theme-name">ナチュラルグリーン</span>
+                </div>
+                <div class="theme-option" data-theme="mocha" onclick="changeTheme('mocha')">
+                    <div class="theme-color-preview" style="background: linear-gradient(135deg, #b89a8a 0%, #a38576 100%);"></div>
+                    <span class="theme-name">モカ</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 将来の設定拡張用 -->
+        <!-- 
+        <div class="settings-section">
+            <h4>その他の設定</h4>
+            ...
+        </div>
+        -->
+    </div>
+
+    <div class="container">
+        <div class="card">
+            <div class="header">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <div>
+                    <h1>コマログ</h1>
+                    <p class="lead-text">朝30分、昼15分、夜2時間。あなたのペースで働く時間をコツコツ記録</p>
+                </div>
+            </div>
+
+            <div class="error-message" id="errorMessage"></div>
+
+            <div class="timer-display">
+                <div class="timer-time" id="timerDisplay">0時間00分00秒</div>
+                <button class="btn btn-start" id="startBtn" onclick="startTracking()">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M8 5v14l11-7z"/>
+                    </svg>
+                    開始
+                </button>
+                <button class="btn btn-stop" id="stopBtn" onclick="stopTracking()" style="display: none;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M6 6h12v12H6z"/>
+                    </svg>
+                    停止
+                </button>
+            </div>
+
+            <div>
+                <h2>作業セッション</h2>
+                <div class="sessions-list" id="sessionsList">
+                    <div class="loading">読み込み中...</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            データはサーバーに保存されます
+        </div>
+    </div>
+
+    <script>
+        // 定数
+        const API_BASE_URL = 'api.php';
+
+        // 状態管理
+        let isTracking = false;
+        let currentSessionId = null;
+        let timerInterval = null;
+        let elapsedTime = 0;
+        let appConfig = null;
+        let userSettings = {
+            theme: 'milktea',  // デフォルト
+        };
+        let collapsedDates = new Set();  // 折りたたまれた日付
+
+        /**
+         * 設定をLocalStorageから読み込み
+         */
+        function loadUserSettings() {
+            const saved = localStorage.getItem('komalog_settings');
+            if (saved) {
+                try {
+                    userSettings = { ...userSettings, ...JSON.parse(saved) };
+                } catch (e) {
+                    console.error('設定の読み込みエラー:', e);
+                }
+            }
+            
+            // 折りたたみ状態を読み込み
+            const collapsedSaved = localStorage.getItem('komalog_collapsed_dates');
+            if (collapsedSaved) {
+                try {
+                    collapsedDates = new Set(JSON.parse(collapsedSaved));
+                } catch (e) {
+                    console.error('折りたたみ状態の読み込みエラー:', e);
+                }
+            }
+        }
+
+        /**
+         * 設定をLocalStorageに保存
+         */
+        function saveUserSettings() {
+            localStorage.setItem('komalog_settings', JSON.stringify(userSettings));
+        }
+
+        /**
+         * 折りたたみ状態を保存
+         */
+        function saveCollapsedDates() {
+            localStorage.setItem('komalog_collapsed_dates', JSON.stringify([...collapsedDates]));
+        }
+
+        /**
+         * テーマを変更
+         */
+        function changeTheme(themeName) {
+            userSettings.theme = themeName;
+            saveUserSettings();
+            applyTheme();
+        }
+
+        /**
+         * テーマを適用
+         */
+        function applyTheme() {
+            document.documentElement.setAttribute('data-theme', userSettings.theme);
+            
+            // アクティブな選択肢をハイライト
+            document.querySelectorAll('.theme-option').forEach(option => {
+                option.classList.remove('active');
+                if (option.dataset.theme === userSettings.theme) {
+                    option.classList.add('active');
+                }
+            });
+        }
+
+        /**
+         * 設定パネルを開閉
+         */
+        function toggleSettings() {
+            const panel = document.getElementById('settingsPanel');
+            const overlay = document.querySelector('.settings-overlay');
+            
+            panel.classList.toggle('open');
+            overlay.classList.toggle('show');
+        }
+
+        /**
+         * サーバーから設定を取得
+         */
+        async function loadAppConfig() {
+            try {
+                const result = await callAPI('config', 'GET');
+                appConfig = result.config;
+                
+                // サーバーのデフォルトテーマを適用（ユーザー設定がない場合）
+                if (!localStorage.getItem('komalog_settings')) {
+                    userSettings.theme = appConfig.default_theme;
+                    saveUserSettings();
+                }
+                
+                applyTheme();
+            } catch (error) {
+                console.error('設定取得エラー:', error);
+                // エラーでもデフォルトテーマを適用
+                applyTheme();
+            }
+        }
+
+        /**
+         * エラーメッセージを表示
+         */
+        function showError(message) {
+            const errorEl = document.getElementById('errorMessage');
+            errorEl.textContent = message;
+            errorEl.style.display = 'block';
+            setTimeout(() => {
+                errorEl.style.display = 'none';
+            }, 5000);
+        }
+
+        /**
+         * API呼び出し（汎用）
+         */
+        async function callAPI(action, method = 'GET', data = null) {
+            try {
+                const options = {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                };
+
+                if (data && method !== 'GET') {
+                    options.body = JSON.stringify(data);
+                }
+
+                const url = method === 'GET' && data 
+                    ? `${API_BASE_URL}?action=${action}&${new URLSearchParams(data).toString()}`
+                    : `${API_BASE_URL}?action=${action}`;
+
+                const response = await fetch(url, options);
+                const result = await response.json();
+
+                if (!response.ok || result.error) {
+                    throw new Error(result.error || 'APIエラー');
+                }
+
+                return result;
+            } catch (error) {
+                console.error('API Error:', error);
+                showError(error.message);
+                throw error;
+            }
+        }
+
+        /**
+         * 時間をフォーマット（長い形式）
+         */
+        function formatDuration(seconds) {
+            const hours = Math.floor(seconds / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+            const secs = seconds % 60;
+            return `${hours}時間${minutes.toString().padStart(2, '0')}分${secs.toString().padStart(2, '0')}秒`;
+        }
+
+        /**
+         * 時間をフォーマット（短い形式）
+         */
+        function formatDurationShort(seconds) {
+            const hours = Math.floor(seconds / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+            if (hours > 0) {
+                return `${hours}時間${minutes}分`;
+            }
+            return `${minutes}分`;
+        }
+
+        /**
+         * 日付を日本語でフォーマット
+         */
+        function formatDateJP(dateStr) {
+            const date = new Date(dateStr + 'T00:00:00');
+            const weekdays = ['日', '月', '火', '水', '木', '金', '土'];
+            const weekday = weekdays[date.getDay()];
+            
+            return date.toLocaleDateString('ja-JP', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            }) + `（${weekday}）`;
+        }
+
+        /**
+         * セッションを日付でグループ化
+         */
+        function groupSessionsByDate(sessions) {
+            const groups = {};
+            
+            sessions.forEach(session => {
+                if (!groups[session.date]) {
+                    groups[session.date] = [];
+                }
+                groups[session.date].push(session);
+            });
+            
+            return groups;
+        }
+
+        /**
+         * トラッキング開始
+         */
+        async function startTracking() {
+            try {
+                const startBtn = document.getElementById('startBtn');
+                startBtn.disabled = true;
+
+                const result = await callAPI('start', 'POST');
+                currentSessionId = result.session_id;
+                isTracking = true;
+                elapsedTime = 0;
+
+                document.getElementById('startBtn').style.display = 'none';
+                document.getElementById('stopBtn').style.display = 'inline-flex';
+
+                timerInterval = setInterval(updateTimer, 1000);
+            } catch (error) {
+                document.getElementById('startBtn').disabled = false;
+            }
+        }
+
+        /**
+         * トラッキング停止
+         */
+        async function stopTracking() {
+            try {
+                const stopBtn = document.getElementById('stopBtn');
+                stopBtn.disabled = true;
+
+                await callAPI('stop', 'POST', { session_id: currentSessionId });
+
+                currentSessionId = null;
+                isTracking = false;
+                elapsedTime = 0;
+
+                document.getElementById('startBtn').style.display = 'inline-flex';
+                document.getElementById('stopBtn').style.display = 'none';
+                document.getElementById('stopBtn').disabled = false;
+                document.getElementById('timerDisplay').textContent = '0時間00分00秒';
+
+                clearInterval(timerInterval);
+
+                // データを再読み込み
+                await loadSessions();
+            } catch (error) {
+                document.getElementById('stopBtn').disabled = false;
+            }
+        }
+
+        /**
+         * タイマー更新
+         */
+        function updateTimer() {
+            if (isTracking) {
+                elapsedTime++;
+                document.getElementById('timerDisplay').textContent = formatDuration(elapsedTime);
+            }
+        }
+
+        /**
+         * セッション一覧を読み込み
+         */
+        async function loadSessions() {
+            try {
+                const result = await callAPI('sessions', 'GET');
+                const sessions = result.sessions;
+                const sessionsList = document.getElementById('sessionsList');
+
+                if (sessions.length === 0) {
+                    sessionsList.innerHTML = '<div class="empty-state">まだ記録がありません</div>';
+                    return;
+                }
+
+                // 日付でグループ化
+                const groupedSessions = groupSessionsByDate(sessions);
+                const today = new Date().toISOString().split('T')[0];
+
+                sessionsList.innerHTML = '';
+
+                // 日付ごとに表示（新しい順）
+                Object.keys(groupedSessions).forEach(date => {
+                    const dateSessions = groupedSessions[date];
+                    const totalSeconds = dateSessions.reduce((sum, s) => sum + (s.duration || 0), 0);
+                    
+                    const isToday = date === today;
+                    const isCollapsed = collapsedDates.has(date) && !isToday;
+
+                    const dateGroup = document.createElement('div');
+                    dateGroup.className = 'date-group';
+                    
+                    dateGroup.innerHTML = `
+                        <div class="date-header" onclick="toggleDateGroup('${date}')">
+                            <svg class="date-toggle ${isCollapsed ? 'collapsed' : ''}" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="6 9 12 15 18 9"></polyline>
+                            </svg>
+                            <span class="date-label">${formatDateJP(date)}</span>
+                            <span class="date-total">合計 ${formatDurationShort(totalSeconds)}</span>
+                        </div>
+                        <div class="date-sessions ${isCollapsed ? 'collapsed' : ''}" id="sessions-${date}">
+                        </div>
+                    `;
+
+                    sessionsList.appendChild(dateGroup);
+
+                    // セッション項目を追加
+                    const sessionsContainer = dateGroup.querySelector(`#sessions-${date}`);
+                    dateSessions.forEach(session => {
+                        const sessionItem = document.createElement('div');
+                        sessionItem.className = 'session-item';
+                        sessionItem.innerHTML = `
+                            <div class="session-row">
+                                <div class="session-info">
+                                    <div class="session-time">${session.start_time_str} 〜 ${session.end_time_str}</div>
+                                    <div class="session-duration">${formatDurationShort(session.duration)}</div>
+                                </div>
+                                <div class="session-actions">
+                                    <button class="btn-duplicate" onclick="toggleDuplicate(${session.id})" title="複製">
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                        </svg>
+                                    </button>
+                                    <button class="btn-edit-memo" onclick="toggleMemoEdit(${session.id})" title="編集">
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                                        </svg>
+                                    </button>
+                                    <button class="btn-delete" onclick="deleteSession(${session.id})" title="削除">
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                            ${session.memo ? `<div class="session-memo-display">${escapeHtml(session.memo)}</div>` : ''}
+                            
+                            <div class="session-duplicate-edit" id="duplicate-edit-${session.id}">
+                                <div class="session-edit-row">
+                                    <label style="color: var(--text-secondary); font-size: 14px; margin-right: 8px;">日付:</label>
+                                    <input type="date" class="session-date-input" id="duplicate-date-${session.id}" value="${session.date}">
+                                </div>
+                                <div class="session-edit-row">
+                                    <div class="session-time-inputs">
+                                        <input type="time" class="session-time-input" id="duplicate-start-${session.id}" value="${session.start_time_str}">
+                                        <span class="time-separator">〜</span>
+                                        <input type="time" class="session-time-input" id="duplicate-end-${session.id}" value="${session.end_time_str}">
+                                    </div>
+                                </div>
+                                <textarea class="session-memo-input" id="duplicate-memo-${session.id}" placeholder="作業内容のメモ（任意）">${escapeHtml(session.memo || '')}</textarea>
+                                <div class="session-memo-buttons">
+                                    <button class="btn-memo-save" onclick="saveDuplicate(${session.id})">作成</button>
+                                    <button class="btn-memo-cancel" onclick="toggleDuplicate(${session.id})">キャンセル</button>
+                                </div>
+                            </div>
+                            
+                            <div class="session-memo-edit" id="memo-edit-${session.id}">
+                                <div class="session-edit-row">
+                                    <div class="session-time-inputs">
+                                        <input type="time" class="session-time-input" id="start-time-${session.id}" value="${session.start_time_str}">
+                                        <span class="time-separator">〜</span>
+                                        <input type="time" class="session-time-input" id="end-time-${session.id}" value="${session.end_time_str}">
+                                    </div>
+                                </div>
+                                <textarea class="session-memo-input" id="memo-input-${session.id}" placeholder="作業内容のメモ（任意）">${escapeHtml(session.memo || '')}</textarea>
+                                <div class="session-memo-buttons">
+                                    <button class="btn-memo-save" onclick="saveEdit(${session.id})">保存</button>
+                                    <button class="btn-memo-cancel" onclick="toggleMemoEdit(${session.id})">キャンセル</button>
+                                </div>
+                            </div>
+                        `;
+                        sessionsContainer.appendChild(sessionItem);
+                    });
+                });
+            } catch (error) {
+                console.error('セッション読み込みエラー:', error);
+                document.getElementById('sessionsList').innerHTML = '<div class="empty-state">読み込みエラー</div>';
+            }
+        }
+
+        /**
+         * HTMLエスケープ
+         */
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        /**
+         * 日付グループの折りたたみ切り替え
+         */
+        function toggleDateGroup(date) {
+            const today = new Date().toISOString().split('T')[0];
+            if (date === today) return; // 今日は折りたたまない
+
+            const sessionsContainer = document.getElementById(`sessions-${date}`);
+            const toggle = sessionsContainer.previousElementSibling.querySelector('.date-toggle');
+            
+            if (collapsedDates.has(date)) {
+                collapsedDates.delete(date);
+                sessionsContainer.classList.remove('collapsed');
+                toggle.classList.remove('collapsed');
+            } else {
+                collapsedDates.add(date);
+                sessionsContainer.classList.add('collapsed');
+                toggle.classList.add('collapsed');
+            }
+            
+            saveCollapsedDates();
+        }
+
+        /**
+         * メモ編集の表示切り替え
+         */
+        function toggleMemoEdit(sessionId) {
+            const editArea = document.getElementById(`memo-edit-${sessionId}`);
+            const duplicateArea = document.getElementById(`duplicate-edit-${sessionId}`);
+            
+            // 複製エリアが開いていたら閉じる
+            if (duplicateArea && duplicateArea.classList.contains('active')) {
+                duplicateArea.classList.remove('active');
+            }
+            
+            editArea.classList.toggle('active');
+            
+            if (editArea.classList.contains('active')) {
+                const memoInput = document.getElementById(`memo-input-${sessionId}`);
+                memoInput.focus();
+            }
+        }
+
+        /**
+         * 複製編集の表示切り替え
+         */
+        function toggleDuplicate(sessionId) {
+            const duplicateArea = document.getElementById(`duplicate-edit-${sessionId}`);
+            const editArea = document.getElementById(`memo-edit-${sessionId}`);
+            
+            // 編集エリアが開いていたら閉じる
+            if (editArea && editArea.classList.contains('active')) {
+                editArea.classList.remove('active');
+            }
+            
+            duplicateArea.classList.toggle('active');
+            
+            if (duplicateArea.classList.contains('active')) {
+                const dateInput = document.getElementById(`duplicate-date-${sessionId}`);
+                dateInput.focus();
+            }
+        }
+
+        /**
+         * 複製を保存（新規セッション作成）
+         */
+        async function saveDuplicate(sessionId) {
+            const dateInput = document.getElementById(`duplicate-date-${sessionId}`);
+            const startTimeInput = document.getElementById(`duplicate-start-${sessionId}`);
+            const endTimeInput = document.getElementById(`duplicate-end-${sessionId}`);
+            const memoInput = document.getElementById(`duplicate-memo-${sessionId}`);
+            
+            const date = dateInput.value;
+            const startTime = startTimeInput.value;
+            const endTime = endTimeInput.value;
+            const memo = memoInput.value.trim();
+            
+            try {
+                await callAPI('create_session', 'POST', { 
+                    date: date,
+                    start_time: startTime,
+                    end_time: endTime,
+                    memo: memo 
+                });
+                
+                toggleDuplicate(sessionId);
+                await loadSessions();
+            } catch (error) {
+                console.error('複製作成エラー:', error);
+            }
+        }
+
+        /**
+         * 編集内容を保存（時刻とメモ）
+         */
+        async function saveEdit(sessionId) {
+            const startTimeInput = document.getElementById(`start-time-${sessionId}`);
+            const endTimeInput = document.getElementById(`end-time-${sessionId}`);
+            const memoInput = document.getElementById(`memo-input-${sessionId}`);
+            
+            const startTime = startTimeInput.value;
+            const endTime = endTimeInput.value;
+            const memo = memoInput.value.trim();
+            
+            try {
+                // 時刻を更新
+                await callAPI('update_time', 'POST', { 
+                    session_id: sessionId, 
+                    start_time: startTime,
+                    end_time: endTime
+                });
+                
+                // メモを更新
+                await callAPI('update_memo', 'POST', { 
+                    session_id: sessionId, 
+                    memo: memo 
+                });
+                
+                toggleMemoEdit(sessionId);
+                await loadSessions();
+            } catch (error) {
+                console.error('編集保存エラー:', error);
+            }
+        }
+
+        /**
+         * セッション削除
+         */
+        async function deleteSession(id) {
+            if (!confirm('このセッションを削除しますか？')) {
+                return;
+            }
+
+            try {
+                await callAPI('delete', 'DELETE', { id: id });
+                await loadSessions();
+            } catch (error) {
+                console.error('削除エラー:', error);
+            }
+        }
+
+        /**
+         * 進行中のセッションを確認
+         */
+        async function checkActiveSession() {
+            try {
+                const result = await callAPI('active', 'GET');
+                if (result.active_session) {
+                    // 進行中のセッションがある
+                    currentSessionId = result.active_session.id;
+                    isTracking = true;
+
+                    // 経過時間を計算
+                    const startTime = new Date(result.active_session.start_time);
+                    elapsedTime = Math.floor((Date.now() - startTime.getTime()) / 1000);
+
+                    document.getElementById('startBtn').style.display = 'none';
+                    document.getElementById('stopBtn').style.display = 'inline-flex';
+
+                    timerInterval = setInterval(updateTimer, 1000);
+                    updateTimer();
+                }
+            } catch (error) {
+                console.error('アクティブセッション確認エラー:', error);
+            }
+        }
+
+        /**
+         * 初期化
+         */
+        async function initialize() {
+            loadUserSettings();
+            applyTheme();
+            await loadAppConfig();
+            await loadSessions();
+            await checkActiveSession();
+        }
+
+        // ページ読み込み時に初期化
+        window.addEventListener('DOMContentLoaded', initialize);
+    </script>
+</body>
+</html>
